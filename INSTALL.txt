@@ -1,0 +1,72 @@
+CHORDER - INSTALLATION (macOS)
+by Dani Koenig
+https://github.com/danikoenig/Chorder/releases
+
+English below / Deutsch weiter unten
+
+================================================================
+ENGLISH
+================================================================
+
+REQUIREMENTS
+- A Mac with Apple Silicon (M1, M2, M3, M4 ...). Intel Macs are not supported.
+- macOS 11 (Big Sur) or newer.
+- A DAW with VST3 (Bitwig, Ableton Live, Cubase, Studio One, Reaper ...),
+  Audio Units (Logic Pro, GarageBand) or CLAP (Bitwig, Reaper ...).
+
+INSTALL
+Easiest: double-click "Chorder-Installer.pkg" and follow the steps.
+By hand: copy the files from the ZIP into these folders
+  VST3         ->  /Library/Audio/Plug-Ins/VST3
+  Audio Unit   ->  /Library/Audio/Plug-Ins/Components
+  CLAP         ->  /Library/Audio/Plug-Ins/CLAP
+Restart your DAW and rescan plugins.
+
+TWO VERSIONS
+- "Chorder" is a MIDI effect: put it before an instrument (Bitwig, Logic, Reaper ...).
+- "Chorder Instrument" is an instrument with MIDI out, made for Ableton Live:
+  1. Put "Chorder Instrument" on its own MIDI track.
+  2. On the track with your synth, set "MIDI From" to the Chorder track and choose "Chorder Instrument".
+  3. Play a key on the Chorder track (or put a clip with notes on it). Set Monitor to "In" on the synth track.
+     The chords play on your synth.
+
+HOW TO USE
+Play one key, get a whole chord. Choose the chord type on the left and the key on the right.
+With CONSTRAIN every chord stays in the key. INVERSION, SPREAD and BASS NOTE shape the chord,
+STRUM and ARP spread it in time. Drag CHORD or PROGRESSION onto a track to get a MIDI file.
+
+UNINSTALL
+Double-click "Chorder-Uninstaller.pkg".
+
+================================================================
+DEUTSCH
+================================================================
+
+VORAUSSETZUNGEN
+- Ein Mac mit Apple Silicon (M1, M2, M3, M4 ...). Intel-Macs werden nicht unterstützt.
+- macOS 11 (Big Sur) oder neuer.
+- Eine DAW mit VST3, Audio Units (Logic Pro, GarageBand) oder CLAP.
+
+INSTALLIEREN
+Am einfachsten: "Chorder-Installer.pkg" doppelklicken und den Schritten folgen.
+Von Hand: Dateien aus dem ZIP in diese Ordner kopieren
+  VST3         ->  /Library/Audio/Plug-Ins/VST3
+  Audio Unit   ->  /Library/Audio/Plug-Ins/Components
+  CLAP         ->  /Library/Audio/Plug-Ins/CLAP
+Die DAW neu starten und Plugins neu scannen.
+
+ZWEI VERSIONEN
+- "Chorder" ist ein MIDI-Effekt: vor einen Synth legen (Bitwig, Logic, Reaper ...).
+- "Chorder Instrument" ist ein Instrument mit MIDI-Ausgang für Ableton Live:
+  1. "Chorder Instrument" auf eine eigene MIDI-Spur legen.
+  2. Bei der Spur mit deinem Synth "MIDI From" auf die Chorder-Spur stellen und "Chorder Instrument" wählen.
+  3. Eine Taste auf der Chorder-Spur spielen (oder einen Clip mit Noten drauflegen). Auf der Synth-Spur Monitor auf "In" stellen.
+     Die Akkorde spielen auf deinem Synth.
+
+BEDIENUNG
+Eine Taste spielen, ein ganzer Akkord kommt heraus. Links den Akkordtyp wählen, rechts die Tonart.
+Mit CONSTRAIN bleibt jeder Akkord in der Tonart. INVERSION, SPREAD und BASS NOTE formen den Akkord,
+STRUM und ARP verteilen ihn in der Zeit. CHORD oder PROGRESSION auf eine Spur ziehen = MIDI-File.
+
+DEINSTALLIEREN
+"Chorder-Uninstaller.pkg" doppelklicken.

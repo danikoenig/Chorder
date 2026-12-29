@@ -1,0 +1,15 @@
+Chorder - free chord player (MIDI effect)
+by Dani Koenig
+
+This installs Chorder and Chorder Instrument as:
+- VST3:       /Library/Audio/Plug-Ins/VST3   (Bitwig, Ableton Live, Cubase, Reaper ...)
+- Audio Unit: /Library/Audio/Plug-Ins/Components   (Logic Pro, GarageBand)
+- CLAP:       /Library/Audio/Plug-Ins/CLAP   (Bitwig, Reaper ...)
+
+Ableton Live: use "Chorder Instrument" (instrument with MIDI out).
+Requirements: Apple Silicon Mac (M1 or newer), macOS 11 or newer.
+
+---
+
+Installiert Chorder und Chorder Instrument als VST3, Audio Unit und CLAP.
+Ableton Live: nimm "Chorder Instrument" (Instrument mit MIDI-Ausgang).
