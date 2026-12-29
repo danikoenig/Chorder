@@ -170,6 +170,62 @@ private:
     std::array<bool, 128> snd {}; int key = -1;
 };
 
+// Velocity-Abweichung: Mitte = gespielte Velocity, linker Griff = nach unten, rechter Griff = nach oben
+class VelRange : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit VelRange (ChorderProcessor& p) :
+        aDown (*p.apvts.getParameter (ParamIDs::velDown), [this] (float v) { down = juce::roundToInt (v); repaint(); }),
+        aUp   (*p.apvts.getParameter (ParamIDs::velUp),   [this] (float v) { up = juce::roundToInt (v); repaint(); })
+    { aDown.sendInitialUpdate(); aUp.sendInitialUpdate(); }
+
+    void paint (juce::Graphics& g) override
+    {
+        using namespace ChColours;
+        const float a = isEnabled() ? 1.0f : 0.35f, y = (float) getHeight() * 0.5f, x1 = xOf (-down), x2 = xOf (up);
+        g.setColour (knobTrack);
+        g.fillRoundedRectangle (xOf (-kMax), y - 3.0f, xOf (kMax) - xOf (-kMax), 6.0f, 3.0f);
+        g.setColour (slideCol.withAlpha (a));
+        g.fillRect (x1, y - 3.0f, x2 - x1, 6.0f);
+        g.setColour (accent.withAlpha (a));                       // gespielte Velocity
+        g.fillRoundedRectangle (xOf (0) - 1.0f, y - 10.0f, 2.0f, 20.0f, 1.0f);
+        for (int k = 0; k < 2; ++k)                               // Griffe stehen aussen, so bleiben beide auch bei 0 greifbar
+        {
+            g.setColour ((drag == k + 1 ? slideCol : text).withAlpha (a));
+            g.fillRoundedRectangle (k == 0 ? x1 - kHandle - 1.0f : x2 + 1.0f, y - 9.0f, kHandle, 18.0f, 3.0f);
+        }
+        g.setFont (bold (12.0f)); g.setColour (text.withAlpha (a));
+        g.drawText (down > 0 ? "-" + juce::String (down) : "0", 0, 0, (int) kText, getHeight(), juce::Justification::centred);
+        g.drawText (up > 0 ? "+" + juce::String (up) : "0", getWidth() - (int) kText, 0, (int) kText, getHeight(), juce::Justification::centred);
+    }
+    void enablementChanged() override { repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        drag = std::abs (e.position.x - xOf (-down) + kHandle * 0.5f) <= std::abs (e.position.x - xOf (up) - kHandle * 0.5f) ? 1 : 2;
+        start = drag == 1 ? down : up; startX = e.position.x;
+        (drag == 1 ? aDown : aUp).beginGesture();
+        repaint();
+    }
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (drag == 0) return;
+        const float units = (e.position.x - startX) / (xOf (kMax) - xOf (0)) * (float) kMax * (e.mods.isShiftDown() ? 0.25f : 1.0f);
+        (drag == 1 ? aDown : aUp).setValueAsPartOfGesture ((float) juce::jlimit (0, kMax, start + juce::roundToInt (drag == 1 ? -units : units)));
+    }
+    void mouseUp (const juce::MouseEvent&) override
+    {
+        if (drag != 0) (drag == 1 ? aDown : aUp).endGesture();
+        drag = 0; repaint();
+    }
+    void mouseDoubleClick (const juce::MouseEvent&) override { aDown.setValueAsCompleteGesture (2.0f); aUp.setValueAsCompleteGesture (5.0f); }
+private:
+    static constexpr int kMax = 40;
+    static constexpr float kHandle = 9.0f, kText = 34.0f;
+    float xOf (int v) const { const float l = kText + kHandle + 1.0f; return l + ((float) getWidth() - 2.0f * l) * (float) (v + kMax) / (float) (2 * kMax); }
+    int down = 2, up = 5, drag = 0, start = 0; float startX = 0.0f;
+    juce::ParameterAttachment aDown, aUp;
+};
+
 // Ziehfeld fuer MIDI-Files (wie bei Grinder)
 class DragTile : public juce::Component, public juce::SettableTooltipClient
 {

@@ -27,22 +27,23 @@ private:
     juce::TooltipWindow tooltips { this, 700 };
     float scale = 1.0f;
 
-    juce::ToggleButton onButton { "CHORDS ON" }, keyButton;
+    juce::ToggleButton onButton { "CHORDS ON" }, keyButton, velButton;
     juce::TextButton initButton { "INIT" }, panicButton { "PANIC" }, clearButton { "CLEAR" };
 
     ChordGrid grid { processor };
     KeyDots dots { processor };
     Keys keys { processor };
+    VelRange velRange { processor };
     DragTile chordTile { processor, false, "CHORD", ChColours::octCol }, progTile { processor, true, "PROGRESSION", ChColours::accent };
 
     std::unique_ptr<ChoiceSwitch> invSw, voiceSw, bassSw, playSw, dirSw, patSw, barsSw;
     juce::ComboBox rootBox, scaleBox, rateBox;
     Knob kStrum, kGate, kOct;
-    std::unique_ptr<ButtonAtt> onAtt, keyAtt;
+    std::unique_ptr<ButtonAtt> onAtt, keyAtt, velAtt;
     std::unique_ptr<ComboAtt> rootAtt, scaleAtt, rateAtt;
 
     juce::Rectangle<int> cardChord, cardKey, cardVoicing, cardPlay, cardOut, nameBox, chips;
-    juce::Rectangle<int> lInv, lVoice, lBass, lA, lB, lBars;
+    juce::Rectangle<int> lInv, lVoice, lBass, lVel, lA, lB, lBars;
     int shownPlay = -1, shownChanges = -1, shownKey = -1;
     bool shownHeld = false;
 

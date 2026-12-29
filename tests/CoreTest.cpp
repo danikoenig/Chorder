@@ -90,6 +90,20 @@ int main()
       }
       std::vector<NoteIn> offs; for (int c = 1; c <= 2; ++c) for (int n = 0; n < 128; ++n) offs.push_back ({ 0, false, c, n, 0 });
       r.go (128, offs); r.go (48000); CHECK (r.hanging() == 0); }
+    // Zufalls-Velocity: gespielt 100, -2 / +5 = 98 bis 105, je Ton verschieden; 0 / 0 = gespielt; Ende bei 1 und 127
+    for (int mode = 0; mode < 3; ++mode)
+    {
+        Run r; r.s.play = mode; r.s.velRnd = true;
+        auto range = [&] (int vel, int down, int up, int wantLo, int wantHi)
+        {
+            r.all.clear(); r.s.velDown = down; r.s.velUp = up;
+            for (int i = 0; i < 200; ++i) r.go (9000, { { 0, true, 1, 60, vel }, { 8000, false, 1, 60, 0 } });
+            int lo = 200, hi = 0; for (auto& o : r.all) if (o.on) { lo = std::min (lo, o.vel); hi = std::max (hi, o.vel); }
+            CHECK (lo == wantLo && hi == wantHi);
+        };
+        range (100, 2, 5, 98, 105); range (100, 0, 0, 100, 100); range (127, 0, 5, 127, 127); range (125, 2, 5, 123, 127); range (2, 5, 0, 1, 2);
+        r.s.velRnd = false; range (60, 9, 9, 60, 60);
+    }
     // MIDI-File
     { Settings s; std::vector<PNote> o; render ({ build (k, 60), build (k, 65) }, s, 4.0, 120.0, 100, o); CHECK (o.size() == 8 && o[4].start == 4.0); s.play = kArp; render ({ build (k, 60) }, s, 4.0, 120, 100, o); CHECK (o.size() == 16); }
     std::printf (fails ? "FAILED %d\n" : "ALL OK\n", fails);

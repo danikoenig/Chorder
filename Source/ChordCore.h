@@ -89,6 +89,7 @@ struct Settings
     Shape shape;
     int play = kChord;
     double strumMs = 25.0;  int strumDir = 0;                         // UP, DOWN, ALT
+    bool velRnd = false;  int velDown = 2, velUp = 5;   // Abweichung je Ton von der gespielten Velocity
     int arpRate = 4, arpPat = 0, arpOct = 1;  double arpGate = 0.6;   // UP, DOWN, UP-DOWN, RANDOM
 };
 
@@ -206,6 +207,19 @@ inline std::string chordName (const Chord& c)
     return s;
 }
 
+struct Rng
+{
+    std::uint32_t x = 2463534242u;
+    int range (int a, int b) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return a + (int) (x % (std::uint32_t) (b - a + 1)); }
+};
+// Velocity eines Tons: gespielte Velocity, zufaellig bis velDown tiefer und velUp hoeher
+inline int velocity (const Settings& s, int played, Rng& r)
+{
+    if (! s.velRnd) return played;
+    const int a = std::clamp (played - std::max (0, s.velDown), 1, 127), b = std::clamp (played + std::max (0, s.velUp), 1, 127);
+    return r.range (a, b);
+}
+
 //==============================================================================
 inline int arpLength (int n, int octs, int pat)
 {
@@ -235,6 +249,7 @@ struct PNote { double start, len; int note, vel; };
 inline void render (const std::vector<Chord>& prog, const Settings& s, double beats, double bpm, int vel, std::vector<PNote>& out)
 {
     out.clear();
+    Rng rng;
     for (size_t i = 0; i < prog.size(); ++i)
     {
         const double t0 = (double) i * beats;
@@ -244,14 +259,14 @@ inline void render (const std::vector<Chord>& prog, const Settings& s, double be
             const double L = rateBeats (s.arpRate);
             const int steps = (int) std::floor (beats / L + 1.0e-6);
             for (int k = 0; k < steps; ++k)
-                out.push_back ({ t0 + k * L, L * s.arpGate, arpNote (c, k, s.arpPat, s.arpOct), vel });
+                out.push_back ({ t0 + k * L, L * s.arpGate, arpNote (c, k, s.arpPat, s.arpOct), velocity (s, vel, rng) });
         }
         else
             for (int k = 0; k < c.n; ++k)
             {
                 const bool down = s.strumDir == 1 || (s.strumDir == 2 && (i & 1) == 1);
                 const double d = s.play == kStrum ? (down ? c.n - 1 - k : k) * s.strumMs * 0.001 * bpm / 60.0 : 0.0;
-                if (d < beats) out.push_back ({ t0 + d, beats - d, c.note[(size_t) k], vel });
+                if (d < beats) out.push_back ({ t0 + d, beats - d, c.note[(size_t) k], velocity (s, vel, rng) });
             }
     }
 }
@@ -336,6 +351,7 @@ private:
     int numHeld = 0;
     Settings cur; bool first = true, flip = false;
     double freeBeat = 0.0;
+    Rng rng;
     // Arp
     int arpOn = -1, arpCh = 1, arpLeft = 0, arpStep = 0;
     long long arpKey = -1, lastCell = kNoCell;
@@ -363,7 +379,7 @@ private:
     void play (Held& h, int k, std::vector<NoteOut>& out, int pos)
     {
         h.snd[(size_t) k] = true; h.wait[(size_t) k] = 0;
-        noteOn (out, pos, h.ch, h.c.note[(size_t) k], h.vel);
+        noteOn (out, pos, h.ch, h.c.note[(size_t) k], velocity (cur, h.vel, rng));
     }
     void stopVoice (Held& h, std::vector<NoteOut>& out, int pos)
     {
@@ -468,7 +484,7 @@ private:
         stopArp (out, pos);
         arpOn = arpNote (h->c, arpStep++, cur.arpPat, cur.arpOct);
         arpCh = h->ch;
-        noteOn (out, pos, arpCh, arpOn, h->vel);
+        noteOn (out, pos, arpCh, arpOn, velocity (cur, h->vel, rng));
         arpLeft = std::max (1, (int) std::lround (L * spb * std::clamp (cur.arpGate, 0.05, 1.0)));
     }
 };

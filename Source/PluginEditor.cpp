@@ -56,6 +56,13 @@ ChorderEditor::ChorderEditor (ChorderProcessor& p) : AudioProcessorEditor (&p), 
     keyButton.setTooltip ("Off: the chord stays exactly as chosen. On: wrong notes move to the right place in the scale");
     addAndMakeVisible (keyButton);
     keyAtt = std::make_unique<ButtonAtt> (a, ID::key, keyButton);
+    velButton.getProperties().set ("accent", voiceCol.toString());
+    velButton.setTooltip ("Random velocity. On: every note differs a little from the velocity you play. Off: all notes get the velocity you play");
+    addAndMakeVisible (velButton);
+    velAtt = std::make_unique<ButtonAtt> (a, ID::velRnd, velButton);
+    velRange.setTooltip ("How far each note may differ from the velocity you play (orange line): left handle = softer, right handle = louder. "
+                         "Shift = fine, double-click = -2 / +5");
+    addAndMakeVisible (velRange);
 
     grid.setTooltip ("Chord type: every key plays this chord. Change it while you hold a key and the chord changes with it");
     dots.setTooltip ("The notes of the scale. Click a dot to add or remove a note and make your own scale, right-click = new root");
@@ -120,7 +127,7 @@ void ChorderEditor::paint (juce::Graphics& g)
     drawCard (g, cardPlay, "PLAY", playCol);
     drawCard (g, cardOut, "OUTPUT", chordCol);
 
-    smallLabel (g, "INVERSION", lInv); smallLabel (g, "SPREAD", lVoice); smallLabel (g, "BASS NOTE", lBass);
+    smallLabel (g, "INVERSION", lInv); smallLabel (g, "SPREAD", lVoice); smallLabel (g, "BASS NOTE", lBass); smallLabel (g, "RND VELOCITY", lVel);
     smallLabel (g, "BARS PER CHORD", lBars);
     if (shownPlay == chd::kStrum) smallLabel (g, "DIRECTION", lA);
     if (shownPlay == chd::kArp) { smallLabel (g, "RATE", lA); smallLabel (g, "PATTERN", lB); }
@@ -191,10 +198,13 @@ void ChorderEditor::resized()
         dots.setBounds (c.withSizeKeepingCentre (500, c.getHeight()));
     }
     {   // VOICING
-        auto c = cardVoicing.reduced (12, 0).withTrimmedTop (46);
+        auto c = cardVoicing.reduced (12, 0).withTrimmedTop (32);
         const int w = (c.getWidth() - 24) / 3;
         auto col = [&] (juce::Rectangle<int>& l, juce::Component& sw) { auto x = c.removeFromLeft (w); c.removeFromLeft (12); l = x.removeFromTop (18); sw.setBounds (x.removeFromTop (32)); };
         col (lInv, *invSw); col (lVoice, *voiceSw); col (lBass, *bassSw);
+        auto v = cardVoicing.reduced (12, 0).withTrimmedTop (94).withHeight (30);
+        lVel = v.removeFromLeft (84); velButton.setBounds (v.removeFromLeft (62).withSizeKeepingCentre (62, 24)); v.removeFromLeft (10);
+        velRange.setBounds (v);
     }
     {   // PLAY
         playSw->setBounds (cardPlay.getX() + 90, cardPlay.getY() + 6, 240, 28);
@@ -230,6 +240,7 @@ void ChorderEditor::resized()
 
 void ChorderEditor::timerCallback()
 {
+    velRange.setEnabled (getParam (processor, ParamIDs::velRnd) == 1);
     grid.refresh(); dots.refresh(); keys.refresh();
     const int play = getParam (processor, ParamIDs::play), key = getParam (processor, ParamIDs::key), ch = processor.viewChanges.load();
     const bool held = processor.viewKey.load() >= 0;

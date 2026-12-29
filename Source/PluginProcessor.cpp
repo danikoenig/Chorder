@@ -15,7 +15,7 @@ ChorderProcessor::ChorderProcessor()
     using namespace ParamIDs;
     auto r = [this] (const juce::String& id) { return apvts.getRawParameterValue (id); };
     raw = { r (on), r (type), r (inv), r (voicing), r (bass), r (key), r (keyRoot), r (scale), r (custom),
-            r (play), r (strum), r (strumDir), r (arpRate), r (arpPat), r (arpOct), r (arpGate), r (bars) };
+            r (play), r (strum), r (strumDir), r (arpRate), r (arpPat), r (arpOct), r (arpGate), r (bars), r (velRnd), r (velDown), r (velUp) };
     core.reset();
     inEvents.reserve (1024);
     outEvents.reserve (8192);
@@ -55,6 +55,9 @@ APVTS::ParameterLayout ChorderProcessor::createLayout()
     choice (scale, "Scale", scales, 0);
     l.add (std::make_unique<AudioParameterInt> (ParameterID { custom, 1 }, "Custom Scale", 0, 4095, chd::scale (0).mask));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { on, 1 }, "Chorder On", true));
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { velRnd, 1 }, "Random Velocity", true));
+    l.add (std::make_unique<AudioParameterInt> (ParameterID { velDown, 1 }, "Velocity Down", 0, 40, 2));
+    l.add (std::make_unique<AudioParameterInt> (ParameterID { velUp, 1 }, "Velocity Up", 0, 40, 5));
     choice (bars, "MIDI File Chord Length", { "1/2 Bar", "1 Bar", "2 Bars" }, 1);
     return l;
 }
@@ -69,6 +72,7 @@ chd::Settings ChorderProcessor::settings() const
     const int sc = i (raw.scale);
     s.shape.mask = sc < chd::kScales ? chd::scale (sc).mask : i (raw.custom);
     s.play = i (raw.play); s.strumMs = raw.strum->load(); s.strumDir = i (raw.strumDir);
+    s.velRnd = raw.velRnd->load() > 0.5f; s.velDown = i (raw.velDown); s.velUp = i (raw.velUp);
     s.arpRate = i (raw.arpRate); s.arpPat = i (raw.arpPat); s.arpOct = i (raw.arpOct); s.arpGate = raw.arpGate->load();
     return s;
 }

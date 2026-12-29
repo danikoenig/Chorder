@@ -8,6 +8,7 @@ Chorder makes no sound of its own: put it before any synth.
 - **Chord**: 18 types. Every key plays the same chord type, like the chord section of The One. Change it while you hold a key
 - **Key** (on / off, off by default): root and scale (major, minor, pentatonic and more), or your own scale by clicking the notes. When it is on, wrong notes move to the right place in the scale
 - **Voicing**: inversion, closed / open / drop 2 / wide, bass note one or two octaves lower
+- **Random velocity**: every note differs a little from the velocity you play, two handles set how far down and up
 - **Play**: chord, strum (up, down, alternate) or arp in DAW tempo
 - **MIDI drag-out**: the last chord, or the last eight chords as a progression
 

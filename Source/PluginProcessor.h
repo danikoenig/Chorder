@@ -15,6 +15,7 @@ namespace ParamIDs
     inline const juce::String key { "key" }, keyRoot { "keyroot" }, scale { "scale" }, custom { "custom" };
     inline const juce::String play { "play" }, strum { "strum" }, strumDir { "strumdir" };
     inline const juce::String arpRate { "arprate" }, arpPat { "arppat" }, arpOct { "arpoct" }, arpGate { "arpgate" };
+    inline const juce::String velRnd { "velrnd" }, velDown { "veldown" }, velUp { "velup" };
     inline const juce::String bars { "bars" };
 }
 
@@ -93,7 +94,7 @@ private:
     int numPending = 0;
 
     struct Raw { std::atomic<float> *on, *type, *inv, *voicing, *bass, *key, *keyRoot, *scale, *custom,
-                                    *play, *strum, *strumDir, *arpRate, *arpPat, *arpOct, *arpGate, *bars; } raw {};
+                                    *play, *strum, *strumDir, *arpRate, *arpPat, *arpOct, *arpGate, *bars, *velRnd, *velDown, *velUp; } raw {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ChorderProcessor)
 };

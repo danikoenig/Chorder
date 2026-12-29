@@ -37,6 +37,7 @@ CONTENT = {
     ("INVERSION", "Which chord note is at the bottom."),
     ("SPREAD", "CLOSED, OPEN, DROP 2 or WIDE: how far the notes are apart."),
     ("BASS NOTE", "Adds the root one or two octaves lower."),
+    ("RND VELOCITY", "On (default): every note differs a little from the velocity you play. Left handle = how much softer, right handle = how much louder, e.g. -2 / +5. Off: all notes get the velocity you play."),
   ]),
   ("#e0a800", "PLAY", [
     ("CHORD", "All notes at once."),
@@ -102,6 +103,7 @@ CONTENT = {
     ("INVERSION", "Welcher Akkordton zuunterst liegt."),
     ("SPREAD", "CLOSED, OPEN, DROP 2 oder WIDE: wie weit die Töne auseinanderliegen."),
     ("BASS NOTE", "Fügt den Grundton eine oder zwei Oktaven tiefer hinzu."),
+    ("RND VELOCITY", "An (Grundstellung): Jeder Ton weicht leicht von deiner gespielten Velocity ab. Linker Griff = wie viel leiser, rechter Griff = wie viel lauter, z.B. -2 / +5. Aus: Alle Töne haben die gespielte Velocity."),
   ]),
   ("#e0a800", "PLAY", [
     ("CHORD", "Alle Töne gleichzeitig."),
