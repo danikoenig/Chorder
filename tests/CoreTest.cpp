@@ -10,7 +10,7 @@ static bool is (const Chord& c, std::vector<int> v) { return c.n == (int) v.size
 struct Run
 {
     Core core; Settings s; Clock clk; std::vector<NoteOut> all; int block = 512; long long t = 0;
-    Run() { clk.sampleRate = 48000; clk.bpm = 120; core.reset(); }
+    Run() { clk.sampleRate = 48000; clk.bpm = 120; core.reset(); s.shape.type = 0; }
     void go (int samples, std::vector<NoteIn> ev = {})
     {
         for (int done = 0; done < samples;)
@@ -28,7 +28,8 @@ struct Run
 
 int main()
 {
-    Shape off; off.keyMode = kKeyOff;
+    Shape off;
+    for (int key = 0; key < 100; ++key) { const auto a = build (off, key), b = build (off, key + 1); CHECK (a.n == 4); for (int i = 0; i < 4; ++i) CHECK (b.note[(size_t) i] == a.note[(size_t) i] + 1); }   // Grundstellung: fix parallel
     // Typen, gleich wie The One
     off.type = 3; CHECK (is (build (off, 60), { 60, 63, 67, 70 }));  CHECK (chordName (build (off, 60)) == "Cm7");
     off.inv = 1;  CHECK (is (build (off, 60), { 63, 67, 70, 72 }));  CHECK (chordName (build (off, 60)) == "Cm7/D#");
@@ -36,24 +37,22 @@ int main()
     off.voicing = 2; CHECK (is (build (off, 60), { 55, 60, 63, 70 }));
     off.voicing = 3; CHECK (is (build (off, 60), { 48, 67, 75, 82 }));
     off.voicing = 0; off.bass = 1; CHECK (is (build (off, 60), { 48, 60, 63, 67, 70 }));
-    for (int t = 0; t < kTypes; ++t) { Shape x; x.keyMode = kKeyOff; x.type = t; const auto c = build (x, 60); CHECK (chordName (c).substr (0, 1) == "C"); CHECK (c.n == type (t).n); }
+    for (int t = 0; t < kTypes; ++t) { Shape x; x.type = t; const auto c = build (x, 60); CHECK (chordName (c).substr (0, 1) == "C"); CHECK (c.n == type (t).n); }
 
-    // CONSTRAIN C-Dur: die sieben Stufenakkorde
-    Shape k; k.type = family (1).type;
+    // KEY an, C-Dur: MIN 7 wird auf jeder Stufe zum richtigen Septakkord
+    Shape k; k.key = true;
     const char* sev[] { "Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7b5" }; const int deg[] { 60, 62, 64, 65, 67, 69, 71 };
     for (int i = 0; i < 7; ++i) CHECK (chordName (build (k, deg[i])) == sev[i]);
     CHECK (build (k, 61).root == 60);
-    k.shift = 1; CHECK (chordName (build (k, 60)) == "Dm7");  k.shift = -7; CHECK (build (k, 60).root == 48);
     // jede Skala, jeder Typ, jede Taste: nie ein tonartfremder Ton
-    for (int sc = 0; sc < kScales; ++sc) for (int r = 0; r < 12; ++r) for (int t = 0; t < kTypes; ++t) for (int v = 0; v < 4; ++v) for (int m = 1; m <= 2; ++m) for (int key = 0; key < 128; ++key)
+    for (int sc = 0; sc < kScales; ++sc) for (int r = 0; r < 12; ++r) for (int t = 0; t < kTypes; ++t) for (int v = 0; v < 4; ++v) for (int key = 0; key < 128; ++key)
     {
-        Shape x; x.keyMode = m; x.keyRoot = r; x.mask = scale (sc).mask; x.type = t; x.voicing = v; x.inv = v; x.bass = v % 3; x.shift = v - 1;
+        Shape x; x.key = true; x.keyRoot = r; x.mask = scale (sc).mask; x.type = t; x.voicing = v; x.inv = v; x.bass = v % 3;
         const auto c = build (x, key);
-        CHECK (m == 1 || c.n > 0);
+        CHECK (c.n > 0);
         for (int i = 0; i < c.n; ++i) { CHECK (inKey (x, c.note[(size_t) i])); CHECK (c.note[(size_t) i] >= 0 && c.note[(size_t) i] < 128); }
     }
-    { Shape x; x.keyMode = kKeyFilter; CHECK (build (x, 61).n == 0); CHECK (build (x, 62).n == 2); }
-    { Shape x; x.mask = 0; CHECK (build (x, 61).n == 3); }
+    { Shape x; x.key = true; x.mask = 0; CHECK (build (x, 61).n == 4); }
 
     // Akkord an/aus, gemeinsame Toene
     { Run r; r.go (4800, { { 10, true, 1, 60, 90 }, { 1000, true, 1, 64, 90 }, { 2000, false, 1, 60, 0 }, { 3000, false, 1, 64, 0 } });
@@ -83,7 +82,7 @@ int main()
       Run r; r.block = 128;
       for (int i = 0; i < 20000; ++i)
       {
-          if (rnd (8) == 0) { r.s.shape.type = rnd (18); r.s.shape.inv = rnd (4); r.s.shape.voicing = rnd (4); r.s.shape.bass = rnd (3); r.s.shape.keyMode = rnd (3); r.s.shape.keyRoot = rnd (12); r.s.shape.mask = rnd (4096); r.s.shape.shift = rnd (15) - 7; }
+          if (rnd (8) == 0) { r.s.shape.type = rnd (18); r.s.shape.inv = rnd (4); r.s.shape.voicing = rnd (4); r.s.shape.bass = rnd (3); r.s.shape.key = rnd (2); r.s.shape.keyRoot = rnd (12); r.s.shape.mask = rnd (4096); }
           if (rnd (20) == 0) { r.s.play = rnd (3); r.s.on = rnd (4) != 0; r.s.strumDir = rnd (3); r.s.arpPat = rnd (4); r.s.arpOct = 1 + rnd (3); r.clk.running = rnd (2); }
           std::vector<NoteIn> ev; for (int j = rnd (4); j > 0; --j) ev.push_back ({ rnd (128), rnd (2) == 0, 1 + rnd (2), rnd (128), 1 + rnd (127) });
           std::sort (ev.begin(), ev.end(), [] (auto& a, auto& b) { return a.offset < b.offset; });

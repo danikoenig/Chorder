@@ -14,7 +14,7 @@ ChorderProcessor::ChorderProcessor()
 {
     using namespace ParamIDs;
     auto r = [this] (const juce::String& id) { return apvts.getRawParameterValue (id); };
-    raw = { r (on), r (type), r (inv), r (voicing), r (bass), r (keyMode), r (keyRoot), r (scale), r (custom), r (shift),
+    raw = { r (on), r (type), r (inv), r (voicing), r (bass), r (key), r (keyRoot), r (scale), r (custom),
             r (play), r (strum), r (strumDir), r (arpRate), r (arpPat), r (arpOct), r (arpGate), r (bars) };
     core.reset();
     inEvents.reserve (1024);
@@ -37,7 +37,7 @@ APVTS::ParameterLayout ChorderProcessor::createLayout()
     for (int i = 0; i < chd::kRates; ++i) rates.add (chd::rateName (i));
 
     // die wichtigsten zuerst (Controller-Zuordnung)
-    choice (type, "Chord Type", types, 0);
+    choice (type, "Chord Type", types, 3);
     choice (inv, "Inversion", { "Root", "1st", "2nd", "3rd" }, 0);
     choice (voicing, "Voicing", { "Closed", "Open", "Drop 2", "Wide" }, 0);
     choice (bass, "Bass", { "Off", "-1 Oct", "-2 Oct" }, 0);
@@ -50,11 +50,9 @@ APVTS::ParameterLayout ChorderProcessor::createLayout()
     l.add (std::make_unique<AudioParameterInt> (ParameterID { arpOct, 1 }, "Arp Octaves", 1, 3, 1));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { arpGate, 1 }, "Arp Gate", NormalisableRange<float> (0.05f, 1.0f, 0.01f), 0.6f,
         AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v * 100.0f)) + "%"; })));
-    choice (keyMode, "Key Mode", { "Off", "Filter", "Constrain" }, 2);
-    choice (keyRoot, "Key", roots, 0);
+    l.add (std::make_unique<AudioParameterBool> (ParameterID { key, 1 }, "Key On", false));
+    choice (keyRoot, "Key Root", roots, 0);
     choice (scale, "Scale", scales, 0);
-    l.add (std::make_unique<AudioParameterInt> (ParameterID { shift, 1 }, "Shift", -7, 7, 0,
-        AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return String (v > 0 ? "+" : "") + String (v) + (std::abs (v) == 1 ? " step" : " steps"); })));
     l.add (std::make_unique<AudioParameterInt> (ParameterID { custom, 1 }, "Custom Scale", 0, 4095, chd::scale (0).mask));
     l.add (std::make_unique<AudioParameterBool> (ParameterID { on, 1 }, "Chorder On", true));
     choice (bars, "MIDI File Chord Length", { "1/2 Bar", "1 Bar", "2 Bars" }, 1);
@@ -67,7 +65,7 @@ chd::Settings ChorderProcessor::settings() const
     chd::Settings s;
     s.on = raw.on->load() > 0.5f;
     s.shape.type = i (raw.type); s.shape.inv = i (raw.inv); s.shape.voicing = i (raw.voicing); s.shape.bass = i (raw.bass);
-    s.shape.keyMode = i (raw.keyMode); s.shape.keyRoot = i (raw.keyRoot); s.shape.shift = i (raw.shift);
+    s.shape.key = raw.key->load() > 0.5f; s.shape.keyRoot = i (raw.keyRoot);
     const int sc = i (raw.scale);
     s.shape.mask = sc < chd::kScales ? chd::scale (sc).mask : i (raw.custom);
     s.play = i (raw.play); s.strumMs = raw.strum->load(); s.strumDir = i (raw.strumDir);

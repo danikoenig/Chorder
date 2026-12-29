@@ -5,8 +5,8 @@ Chorder makes no sound of its own: put it before any synth.
 
 ![Chorder](docs/screenshot.png)
 
-- **Chord**: 18 types, or eight families (triad, 7th, 9th ...) when the key decides between major and minor. Change it while you hold a key
-- **Key**: root, 12 scales or your own (click the dots). OFF, FILTER (leaves out notes outside the key) or CONSTRAIN (every chord stays in the key). SHIFT moves the chords by steps of the scale
+- **Chord**: 18 types. Every key plays the same chord type, like the chord section of The One. Change it while you hold a key
+- **Key** (on / off, off by default): root and scale (major, minor, pentatonic and more), or your own scale by clicking the notes. When it is on, wrong notes move to the right place in the scale
 - **Voicing**: inversion, closed / open / drop 2 / wide, bass note one or two octaves lower
 - **Play**: chord, strum (up, down, alternate) or arp in DAW tempo
 - **MIDI drag-out**: the last chord, or the last eight chords as a progression

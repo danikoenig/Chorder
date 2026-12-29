@@ -2,3 +2,4 @@ build/
 build-snap/
 .DS_Store
 build-reel/
+__pycache__/

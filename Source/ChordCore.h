@@ -2,9 +2,9 @@
 // Chorder - Akkord-Engine (ohne JUCE, daher einzeln testbar).
 //
 // Eine Taste rein, ein Akkord raus. Typen, Inversion, Voicing und Bass wie in The One.
-// KEY: OFF       = Akkordtyp gilt, wie er ist
-//      FILTER    = Tasten ausserhalb der Tonart bleiben stumm, tonartfremde Akkordtoene fallen weg
-//      CONSTRAIN = Taste rutscht auf den naechsten Ton der Tonart, der Akkord wird aus der Tonart geschichtet
+// KEY aus = Akkordtyp fix, jede Taste spielt denselben Akkord (wie in The One)
+// KEY an  = falsche Toene werden verschoben: die Taste auf den naechsten Ton der Tonart, Akkordtoene auf ihre
+//           Stufe der Skala (kleine Terz -> grosse Terz usw.). Toene, die schon passen, bleiben, wo sie sind.
 // Ausgabe als Akkord, Strum oder Arp. Keine Speicher-Allokation im Audio-Thread.
 #include <algorithm>
 #include <array>
@@ -43,25 +43,6 @@ inline const Type& type (int i)
     return t[std::clamp (i, 0, kTypes - 1)];
 }
 
-// In CONSTRAIN (7-Ton-Skala) bestimmt die Tonart, ob ein Akkord Dur oder Moll ist: acht Familien statt 18 Typen
-constexpr int kFamilies = 8;
-struct Family { const char* name; int type; };
-inline const Family& family (int i)
-{
-    static const Family f[kFamilies] = { { "TRIAD", 0 }, { "7TH", 2 }, { "9TH", 8 }, { "6TH", 5 },
-                                         { "ADD 9", 7 }, { "SUS 2", 11 }, { "SUS 4", 12 }, { "POWER", 17 } };
-    return f[std::clamp (i, 0, kFamilies - 1)];
-}
-inline int familyOf (int ty)
-{
-    for (int f = 0; f < kFamilies; ++f)
-    {
-        const auto& a = type (ty); const auto& b = type (family (f).type);
-        if (a.n == b.n && std::equal (a.degs, a.degs + a.n, b.degs)) return f;
-    }
-    return 0;
-}
-
 //==============================================================================
 constexpr int kScales = 12;          // danach folgt "Custom"
 struct Scale { const char* name; int mask; };
@@ -78,7 +59,6 @@ inline const Scale& scale (int i)
     return s[std::clamp (i, 0, kScales - 1)];
 }
 
-enum KeyMode { kKeyOff = 0, kKeyFilter = 1, kKeyConstrain = 2 };
 enum PlayMode { kChord = 0, kStrum = 1, kArp = 2 };
 constexpr int kRates = 8;
 inline const char* rateName (int i)
@@ -94,12 +74,12 @@ inline double rateBeats (int i)
 
 struct Shape   // alles, was die Toene des Akkords bestimmt
 {
-    int type = 0, inv = 0, voicing = 0, bass = 0;
-    int keyMode = kKeyConstrain, keyRoot = 0, mask = 0xAB5, shift = 0;
+    int type = 3, inv = 0, voicing = 0, bass = 0;
+    bool key = false; int keyRoot = 0, mask = 0xAB5;
     bool operator== (const Shape& o) const
     {
-        return type == o.type && inv == o.inv && voicing == o.voicing && bass == o.bass && keyMode == o.keyMode
-            && keyRoot == o.keyRoot && mask == o.mask && shift == o.shift;
+        return type == o.type && inv == o.inv && voicing == o.voicing && bass == o.bass && key == o.key
+            && keyRoot == o.keyRoot && mask == o.mask;
     }
 };
 
@@ -125,7 +105,7 @@ inline int mod12 (int a) { return ((a % 12) + 12) % 12; }
 inline int popcount12 (int m) { int c = 0; for (int i = 0; i < 12; ++i) c += (m >> i) & 1; return c; }
 inline int safeMask (int m) { m &= 0xFFF; return m == 0 ? 0xFFF : m; }
 inline bool inKey (const Shape& s, int note) { return ((safeMask (s.mask) >> mod12 (note - s.keyRoot)) & 1) != 0; }
-inline bool diatonic (const Shape& s) { return s.keyMode == kKeyConstrain && popcount12 (safeMask (s.mask)) == 7; }
+inline bool sevenNotes (const Shape& s) { return popcount12 (safeMask (s.mask)) == 7; }
 
 inline int snap (const Shape& s, int note)   // naechster Ton der Tonart, bei Gleichstand nach unten
 {
@@ -138,20 +118,16 @@ inline int snap (const Shape& s, int note)   // naechster Ton der Tonart, bei Gl
 }
 inline int stepInKey (const Shape& s, int note, int steps)   // note liegt in der Tonart
 {
-    const int dir = steps < 0 ? -1 : 1;
-    for (int k = std::abs (steps); k > 0; --k)
-        do note += dir; while (! inKey (s, note));
+    for (int k = 0; k < steps; ++k)
+        do ++note; while (! inKey (s, note));
     return note;
 }
 
-// Akkord zur gespielten Taste. n = 0: Taste bleibt stumm (FILTER)
+// Akkord zur gespielten Taste
 inline Chord build (const Shape& s, int key)
 {
     Chord c;
-    int root = key;
-    if (s.keyMode == kKeyFilter && ! inKey (s, key)) return c;
-    if (s.keyMode == kKeyConstrain) root = snap (s, key);
-    if (s.keyMode != kKeyOff) root = stepInKey (s, root, s.shift);
+    const int root = s.key ? snap (s, key) : key;
 
     const auto& t = type (s.type);
     std::array<int, kMaxNotes> v {};
@@ -159,9 +135,8 @@ inline Chord build (const Shape& s, int key)
     for (int i = 0; i < t.n; ++i)
     {
         int x = t.semis[i];
-        if (diatonic (s)) x = stepInKey (s, root, t.degs[i]) - root;
-        else if (s.keyMode == kKeyConstrain) x = snap (s, root + x) - root;
-        else if (s.keyMode == kKeyFilter && ! inKey (s, root + x)) continue;
+        if (s.key && ! inKey (s, root + x))
+            x = (sevenNotes (s) ? stepInKey (s, root, t.degs[i]) : snap (s, root + x)) - root;
         if (std::find (v.begin(), v.begin() + n, x) == v.begin() + n) v[(size_t) n++] = x;
     }
     auto sortV = [&] { std::sort (v.begin(), v.begin() + n); };

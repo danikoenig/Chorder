@@ -31,8 +31,8 @@ TWO VERSIONS
      The chords play on your synth.
 
 HOW TO USE
-Play one key, get a whole chord. Choose the chord type on the left and the key on the right.
-With CONSTRAIN every chord stays in the key. INVERSION, SPREAD and BASS NOTE shape the chord,
+Play one key, get a whole chord. Choose the chord type on the left: it stays the same on every key.
+Switch KEY on, and wrong notes move into the scale you choose. INVERSION, SPREAD and BASS NOTE shape the chord,
 STRUM and ARP spread it in time. Drag CHORD or PROGRESSION onto a track to get a MIDI file.
 
 UNINSTALL
@@ -64,8 +64,8 @@ ZWEI VERSIONEN
      Die Akkorde spielen auf deinem Synth.
 
 BEDIENUNG
-Eine Taste spielen, ein ganzer Akkord kommt heraus. Links den Akkordtyp wählen, rechts die Tonart.
-Mit CONSTRAIN bleibt jeder Akkord in der Tonart. INVERSION, SPREAD und BASS NOTE formen den Akkord,
+Eine Taste spielen, ein ganzer Akkord kommt heraus. Links den Akkordtyp wählen: er bleibt auf jeder Taste gleich.
+KEY einschalten, und falsche Töne rutschen in die gewählte Skala. INVERSION, SPREAD und BASS NOTE formen den Akkord,
 STRUM und ARP verteilen ihn in der Zeit. CHORD oder PROGRESSION auf eine Spur ziehen = MIDI-File.
 
 DEINSTALLIEREN

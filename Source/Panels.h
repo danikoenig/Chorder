@@ -10,22 +10,20 @@ inline void setParam (ChorderProcessor& p, const juce::String& id, float v)
 }
 inline int getParam (ChorderProcessor& p, const juce::String& id) { return (int) std::lround (p.apvts.getRawParameterValue (id)->load()); }
 
-// Akkordtypen als Tasten: 18 Typen, in CONSTRAIN acht Familien (Dur/Moll kommt dann aus der Tonart)
+// Die 18 Akkordtypen als Tasten
 class ChordGrid : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit ChordGrid (ChorderProcessor& p) : proc (p) {}
     void refresh()
     {
-        const auto s = proc.settings().shape;
-        const bool f = chd::diatonic (s);
-        const int sel = f ? chd::familyOf (s.type) : s.type;
-        if (f != fam || sel != selected) { fam = f; selected = sel; repaint(); }
+        const int sel = getParam (proc, ParamIDs::type);
+        if (sel != selected) { selected = sel; repaint(); }
     }
     void paint (juce::Graphics& g) override
     {
         using namespace ChColours;
-        for (int i = 0; i < count(); ++i)
+        for (int i = 0; i < chd::kTypes; ++i)
         {
             auto r = cell (i);
             const bool on = i == selected;
@@ -34,8 +32,8 @@ public:
             g.setColour (on ? accent : cardBorder.brighter (0.15f));
             g.drawRoundedRectangle (r, 7.0f, 1.0f);
             g.setColour (on ? bgBottom : text);
-            g.setFont (bold (fam ? 16.0f : 12.0f));
-            g.drawText (fam ? chd::family (i).name : chd::type (i).name, r, juce::Justification::centred);
+            g.setFont (bold (12.0f));
+            g.drawText (chd::type (i).name, r, juce::Justification::centred);
         }
     }
     void mouseMove (const juce::MouseEvent& e) override { const int h = at (e.position); if (h != hover) { hover = h; repaint(); } }
@@ -43,19 +41,18 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         const int i = at (e.position);
-        if (i >= 0) { setParam (proc, ParamIDs::type, (float) (fam ? chd::family (i).type : i)); refresh(); }
+        if (i >= 0) { setParam (proc, ParamIDs::type, (float) i); refresh(); }
     }
 private:
-    int count() const { return fam ? chd::kFamilies : chd::kTypes; }
     juce::Rectangle<float> cell (int i) const
     {
-        const int cols = fam ? 4 : 6, rows = fam ? 2 : 3;
+        const int cols = 6, rows = 3;
         const float gap = 6.0f, w = ((float) getWidth() - gap * (float) (cols - 1)) / (float) cols, h = ((float) getHeight() - gap * (float) (rows - 1)) / (float) rows;
         return juce::Rectangle<float> ((float) (i % cols) * (w + gap), (float) (i / cols) * (h + gap), w, h).reduced (0.5f);
     }
-    int at (juce::Point<float> p) const { for (int i = 0; i < count(); ++i) if (cell (i).contains (p)) return i; return -1; }
+    int at (juce::Point<float> p) const { for (int i = 0; i < chd::kTypes; ++i) if (cell (i).contains (p)) return i; return -1; }
     ChorderProcessor& proc;
-    bool fam = false; int selected = -1, hover = -1;
+    int selected = -1, hover = -1;
 };
 
 // Tonart: Grundton mit Pfeilen und die zwoelf Toene als Punkte in Klaviatur-Anordnung
@@ -68,12 +65,12 @@ public:
         const auto s = proc.settings().shape;
         const auto c = proc.lastChord();
         const int now = proc.viewKey.load() >= 0 && c.n > 0 ? c.root % 12 : -1;
-        if (s.mask != mask || s.keyRoot != root || s.keyMode != mode || now != playing) { mask = s.mask; root = s.keyRoot; mode = s.keyMode; playing = now; repaint(); }
+        if (s.mask != mask || s.keyRoot != root || (int) s.key != mode || now != playing) { mask = s.mask; root = s.keyRoot; mode = s.key; playing = now; repaint(); }
     }
     void paint (juce::Graphics& g) override
     {
         using namespace ChColours;
-        const float a = mode == chd::kKeyOff ? 0.35f : 1.0f;
+        const float a = mode == 0 ? 0.35f : 1.0f;
         for (int pc = 0; pc < 12; ++pc)
         {
             const bool on = ((mask >> chd::mod12 (pc - root)) & 1) != 0;
